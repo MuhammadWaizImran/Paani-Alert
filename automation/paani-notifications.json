@@ -1,0 +1,185 @@
+{
+  "name": "Paani Alert | Private notifications",
+  "nodes": [
+    {
+      "id": "pa-0",
+      "name": "Private alert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "paani-notification",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "pa-1",
+      "name": "Prepare deliveries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        210,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nif (!body?.id || !body?.ticketId || !Array.isArray(body.devices)) throw Error(\"Invalid alert\");\nconst action = ['gps_warning','gps_escalation','deadline_warning','deadline_escalation'].includes(body.kind) ? 'prompt' : 'inbox';\nconst deliveries = [...new Set(body.devices)].filter(Boolean).map(token=>({json:{channel:'push',id:body.id,action,token}}));\nif(body.kind==='resolved' && body.email && body.evidence?.length){\n  const links=body.evidence.filter(u=>u.startsWith('https://')).join('\\n');\n  if(!links) throw Error('No private evidence links');\n  deliveries.push({json:{channel:'email',id:body.id,email:body.email,body:'Thank you for reporting a water issue. Repair evidence has been reviewed for ticket '+body.ticketId+'.\\n\\nThese private links expire in one hour. You can also view the repair in Paani Alert.\\n'+links+'\\n\\nIf the issue continues, reopen the report in the app.'}});\n}\nreturn deliveries;"
+      }
+    },
+    {
+      "id": "pa-2",
+      "name": "Push or email",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        445,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "push",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "cond-0"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "cond-1"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "pa-3",
+      "name": "Send FCM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        710,
+        -115
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://fcm.googleapis.com/v1/projects/REPLACE_PROJECT_ID/messages:send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({message:{token:$json.token,data:{alertId:$json.id,action:$json.action},notification:{title:\"Paani Alert\",body:\"Open your inbox for an update.\"},android:{priority:\"high\",ttl:$json.action==='prompt'?'300s':'3600s',notification:{tag:$json.id}}}}) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "pa-4",
+      "name": "Send repair email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        710,
+        110
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "Paani Alert | Repair evidence available",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Private alert": {
+      "main": [
+        [
+          {
+            "node": "Prepare deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare deliveries": {
+      "main": [
+        [
+          {
+            "node": "Push or email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push or email": {
+      "main": [
+        [
+          {
+            "node": "Send FCM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send repair email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}

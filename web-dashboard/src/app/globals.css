@@ -1,0 +1,520 @@
+@import "tailwindcss";
+@import "./admin.css";
+:root {
+  --ink: #102d43;
+  --body: #334d62;
+  --muted: #526c80;
+  --border: #dfe8ef;
+  --blue: #075fce;
+  --teal: #00786e;
+  --wash: #f5f8fb;
+  --red: #b42318;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  font:
+    14px/1.55 "Inter Variable",
+    Arial,
+    sans-serif;
+  color: var(--body);
+  background: var(--wash);
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2,
+h3,
+h4,
+strong,
+b {
+  color: var(--ink);
+  font-weight: 670;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: 30px;
+}
+h2 {
+  font-size: 19px;
+}
+h3 {
+  font-size: 16px;
+}
+small,
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+button,
+summary,
+a,
+select {
+  cursor: pointer;
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+a:hover,
+.link {
+  color: var(--blue);
+}
+.link {
+  font-weight: 600;
+}
+.link:hover {
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 3px solid #3692fa;
+  outline-offset: 3px;
+}
+.btn,
+.iconBtn,
+.row,
+.spread,
+.logo,
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.row,
+.spread {
+  display: flex;
+}
+.spread {
+  justify-content: space-between;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.btn,
+.iconBtn {
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  line-height: 1.35;
+}
+.btn svg,
+.iconBtn svg,
+.navLink svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.iconBtn {
+  width: 40px;
+  padding: 0;
+  flex: none;
+}
+.primary {
+  background: var(--blue);
+  color: white;
+}
+.primary:hover {
+  background: #054ea9;
+  color: white;
+}
+.outlineBtn {
+  border-color: #cad9e6;
+  background: white;
+  color: var(--ink);
+}
+.outlineBtn:hover,
+.ghost:hover,
+.iconBtn:hover {
+  background: #eef6ff;
+  color: var(--blue);
+}
+.danger {
+  color: var(--red);
+  background: #fff4f2;
+  border-color: #ffcec8;
+}
+.logo {
+  font-size: 24px;
+  color: #0c2841;
+  letter-spacing: -1.1px;
+  font-weight: 760;
+  white-space: nowrap;
+  gap: 8px;
+}
+.logo b {
+  color: var(--blue);
+  font-weight: 760;
+}
+.public {
+  background: white;
+  color: #344e64;
+  font-size: 16px;
+}
+.wrap {
+  width: 86%;
+  max-width: 1280px;
+  margin: auto;
+}
+.public header {
+  background: white;
+  border-bottom: 1px solid #e3ebf1;
+}
+.public header .wrap {
+  height: 80px;
+}
+.public nav {
+  gap: 36px;
+  font-size: 15px;
+  font-weight: 540;
+  color: var(--ink);
+}
+.public nav .btn {
+  color: var(--blue);
+  border-color: #90b7ee;
+  padding: 11px 19px;
+}
+.hero {
+  background: #f4faff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.art,
+.loginArt {
+  background: url(/karachi.webp) right center/cover no-repeat;
+}
+.art {
+  position: absolute;
+  inset: 0 0 0 39%;
+  z-index: -1;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #0002 9%,
+    #000c 32%,
+    black 46%
+  );
+}
+.heroText {
+  padding: clamp(56px, 5.3vw, 94px) 0 clamp(64px, 6vw, 108px);
+  width: fit-content;
+}
+.eyebrow {
+  color: #0658b6;
+  background: #e2efff;
+  border: 1px solid #cce4fd;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 600;
+  border-radius: 24px;
+  padding: 8px 13px;
+  gap: 6px;
+}
+.hero h1 {
+  font-size: clamp(44px, 4.65vw, 70px);
+  letter-spacing: -0.056em;
+  line-height: 1.088;
+  font-weight: 740;
+  margin: 21px 0;
+  color: #0b2944;
+}
+.hero em {
+  color: #0663d9;
+  font-style: normal;
+}
+.hero p {
+  font-size: clamp(17px, 1.34vw, 20px);
+  line-height: 1.64;
+  max-width: 26em;
+  letter-spacing: -0.01em;
+}
+.heroBtns {
+  margin-top: 31px;
+  gap: 14px;
+}
+.heroBtns .btn {
+  padding: 15px 20px;
+  font-size: clamp(14px, 1.1vw, 16px);
+  border-radius: 10px;
+  min-height: 54px;
+  letter-spacing: -0.015em;
+}
+.heroBtns svg {
+  width: 20px;
+  height: 20px;
+}
+.heroBtns .outlineBtn svg {
+  color: var(--blue);
+}
+.heroBtns .primary {
+  box-shadow: 0 3px 6px #075fcb1c;
+}
+.public h2 {
+  text-align: center;
+  font-size: clamp(28px, 2.5vw, 38px);
+  font-weight: 710;
+  letter-spacing: -0.045em;
+}
+.how {
+  padding: 48px 0 68px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+  text-align: center;
+  margin-top: 36px;
+}
+.steps article {
+  position: relative;
+}
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: auto;
+  border-radius: 21px;
+  background: #e6f2ff;
+  color: #0662d1;
+  position: relative;
+}
+.stepIcon svg {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+.stepIcon b {
+  position: absolute;
+  background: currentColor;
+  font-size: 0;
+  right: -8px;
+  top: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid white;
+  display: grid;
+  place-items: center;
+}
+.stepIcon b {
+  color: white;
+  background: #0965d5;
+  font-size: 12px;
+}
+.step1 {
+  background: #dcf6f1;
+  color: #007d72;
+}
+.step1 b {
+  background: #007d72;
+}
+.step2 {
+  color: #6545b3;
+  background: #f0ebff;
+}
+.step2 b {
+  background: #6947b9;
+}
+.steps h3 {
+  font-size: 22px;
+  margin: 18px 0 8px;
+}
+.steps p {
+  max-width: 320px;
+  margin: auto;
+}
+.steps article:not(:last-child):after {
+  position: absolute;
+  content: "";
+  width: 47%;
+  left: 81%;
+  top: 34px;
+  border-top: 2px dashed #c4d8e8;
+}
+#faq {
+  background: #f5f9fd;
+  padding: 62px 0 80px;
+}
+#faq .wrap {
+  max-width: 780px;
+}
+#faq h2 {
+  margin-bottom: 28px;
+}
+details {
+  border-bottom: 1px solid var(--border);
+  padding: 18px 0;
+}
+summary {
+  font-weight: 620;
+  color: var(--ink);
+}
+summary svg {
+  width: 19px;
+  flex: none;
+}
+details[open] svg {
+  transform: rotate(180deg);
+}
+details p {
+  margin-top: 14px;
+}
+footer {
+  padding: 28px 0;
+}
+.login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(470px, 44%) 1fr;
+  background: white;
+}
+.login section {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 50px;
+  padding: 44px max(34px, 6vw);
+}
+.login section > .stack {
+  max-width: 450px;
+  width: 100%;
+  margin: auto;
+}
+.loginArt {
+  background-position: 70% center;
+}
+@media (max-width: 1100px) {
+  .heroBtns .btn {
+    padding: 12px;
+  }
+  .heroBtns {
+    gap: 8px;
+  }
+  .wrap {
+    width: 90%;
+  }
+  .art {
+    left: 42%;
+  }
+  .hero p {
+    max-width: 24em;
+  }
+}
+@media (max-width: 920px) {
+  .heroBtns {
+    align-items: stretch;
+    flex-direction: column;
+    max-width: 300px;
+  }
+  .art {
+    left: 44%;
+    background-position: 70% center;
+  }
+  .hero p {
+    max-width: 22em;
+  }
+  .public nav {
+    gap: 20px;
+  }
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .loginArt {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .public header .wrap {
+    height: 68px;
+  }
+  .logo {
+    font-size: 21px;
+    gap: 6px;
+  }
+  .logo img {
+    width: 28px;
+  }
+  .public nav > a:not(.btn) {
+    display: none;
+  }
+  .public nav .btn {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+  }
+  .heroText {
+    padding: 36px 0 0;
+    width: 100%;
+  }
+  .hero h1 {
+    font-size: clamp(31px, 9.35vw, 54px);
+    margin: 16px 0;
+  }
+  .hero p {
+    font-size: 16px;
+    max-width: 30em;
+    line-height: 1.55;
+  }
+  .heroBtns {
+    max-width: 100%;
+    margin-top: 22px;
+    gap: 10px;
+  }
+  .heroBtns .btn {
+    min-height: 48px;
+  }
+  .eyebrow {
+    font-size: 12px;
+  }
+  .art {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 1.6;
+    order: 2;
+    mask-image: linear-gradient(transparent, black 20%);
+    background-position: right 62%;
+    margin-top: 0;
+  }
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .steps article:after {
+    display: none;
+  }
+  .how {
+    padding-top: 36px;
+  }
+  .public footer {
+    font-size: 14px;
+  }
+  .login section {
+    padding: 28px 6%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

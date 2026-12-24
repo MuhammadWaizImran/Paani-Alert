@@ -1,0 +1,34 @@
+<resources>
+    <string name="report">New report</string>
+    <string name="slogan">Spot a leak?</string>
+    <string name="verb">Report it.</string>
+    <string name="reports">My reports</string>
+    <string name="see">View all</string>
+    <string name="photo">Add a photo</string>
+    <string name="done">Done</string>
+    <string name="safety">Take a wide view and a close-up from a safe distance. Avoid faces and plates.</string>
+    <string name="review">Check your report</string>
+    <string name="submit">Submit report</string>
+    <string name="saved">Saved on this phone</string>
+    <string name="waiting">Waiting for internet</string>
+    <string name="received">Received by server</string>
+    <string name="verified">Repair verified</string>
+    <string name="reopen">Still broken?</string>
+    <string name="home">Home</string>
+    <string name="alerts">Alerts</string>
+    <string name="profile">Profile</string>
+    <string name="retry">Try again</string>
+    <string name="signin">Sign in</string>
+    <string name="signup">Create account</string>
+    <string name="signout">Sign out</string>
+    <string name="before">Before</string>
+    <string name="after">After</string>
+    <string name="noReports">No reports yet</string>
+    <string name="location">Location</string>
+    <string name="time">Captured</string>
+    <string name="retake">Retake photos</string>
+    <string name="queue">Pending uploads</string>
+    <string name="upload">Uploading</string>
+    <string name="assigned">Assigned</string>
+    <string name="role">Resident</string>
+</resources>

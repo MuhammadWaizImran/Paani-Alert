@@ -1,0 +1,19 @@
+# Staff calls and worker prompts
+
+Use one foreground connection per signed-in staff account. This pilot runs on one NestJS process. The API relays live microphone packets in memory. It does not record calls. Traffic is visible to the server. Production requires WSS. An idle second connection replaces the first one. An active call blocks a second device.
+
+## UI integration
+
+The administrator or assigned technician may call the other while a ticket is assigned, on site or awaiting proof review. Show the call button only on that ticket. An incoming invitation should fetch the ticket with the current bearer token. Show Accept and Decline. Do not open the microphone or start playback on the ringing screen. Stop audio on hangup, app background, logout, permission revocation and disconnect. If the other party is offline, display Unavailable and keep the ticket accessible. Ringing expires after 30 seconds and connected calls after 15 minutes. The server periodically checks the assignment and checks again after HTTP changes.
+
+**Android.** Copy mobile-core/StaffCalls.kt and mobile-core/android/StaffAudio.kt. Use the same OkHttp and serialization dependencies as PaaniApi. Declare android.permission.RECORD_AUDIO, request permission when the user chooses to place or accept a call and use an activity in the foreground. Create StaffCalls with the HTTPS API origin. Call connect with the current access token. Wait for ready before dial(ticketId). Answer with accept(callId) or decline with end(callId). On connected, create one StaffAudio(calls, callId), then start it. Forward the received callback to audio.receive. Set audio.muted for the mute switch. On ended or disconnected, close StaffAudio immediately. On local hangup, close the audio object before calls.end. On logout or leaving the foreground close both objects. OkHttp callbacks run off the main thread. Marshal screen changes to the UI thread. Create a new session on reconnect.
+
+**Web.** Copy dashboard/staff-calls.ts into client source and dashboard/paani-mic.js to public/paani-mic.js. Instantiate StaffCalls(apiOrigin, userAccessToken, onEvent) in the signed-in browser. Use dial(ticketId) and accept(callId) directly from click handlers. Audio starts on connected. The deployment must allow same-origin AudioWorklet and microphone use. Set muted for outgoing audio. Use end(callId) for decline, cancellation or hangup and close() at sign-out. Show an audio permission message on audio_error.
+
+## Worker escalation
+
+A worker event has type prompt and an alertId. It is separate from a staff microphone call. Deduplicate by alertId across foreground messages and FCM. Fetch GET /alerts/{alertId}/prompt with the recipient's access token. Suppress stale, unauthorized and inactive prompts. If already in a call, keep the alert in the inbox and check it again after hangup. Show the returned prompt only to the recipient. Use POST /alerts/{alertId}/reply for a confirmed reply. The server does not create a synthetic voice or automatically record a reply. Mobile background push needs configured n8n and Firebase credentials. An offline technician gets inbox access after reconnecting.
+
+## Transport
+
+Open a standard WebSocket at /calls. Do not put tokens in URLs. The first JSON frame must have type auth and token. A valid admin or technician receives ready. A dial message has ticketId. The caller receives ringing and the recipient gets incoming with the same id and ticketId. Both accept and end require id. Only the recipient can accept. Both get connected before media transfer. While connected, send one 640-byte binary frame per 20 ms of live captured 16 kHz mono signed 16-bit little-endian PCM. The transport drops queued frames under pressure and has no recording or replay. Handle ended, unavailable and socket closure. Calls do not use a SIM or WhatsApp.

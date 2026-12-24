@@ -1,0 +1,34 @@
+<resources>
+    <string name="report">Masla report karein</string>
+    <string name="slogan">Leak dekha?</string>
+    <string name="verb">Batayein.</string>
+    <string name="reports">Meri reports</string>
+    <string name="see">Sab dekhein</string>
+    <string name="photo">Tasveer lein</string>
+    <string name="done">Ho gaya</string>
+    <string name="safety">Mehfooz faaslay se tasveerein lein. Chehre aur number plates na dikhayein.</string>
+    <string name="review">Report check karein</string>
+    <string name="submit">Report bhejein</string>
+    <string name="saved">Phone mein save ho gaya</string>
+    <string name="waiting">Internet ka intezar hai</string>
+    <string name="received">Server ko mil gaya</string>
+    <string name="verified">Marammat ki tasdeeq ho gayi</string>
+    <string name="reopen">Abhi bhi kharab hai?</string>
+    <string name="home">Ghar</string>
+    <string name="alerts">Khabrein</string>
+    <string name="profile">Profile</string>
+    <string name="retry">Dobara karein</string>
+    <string name="signin">Sign in karein</string>
+    <string name="signup">Account banayein</string>
+    <string name="signout">Sign out karein</string>
+    <string name="before">Pehle</string>
+    <string name="after">Baad</string>
+    <string name="noReports">Abhi koi report nahi</string>
+    <string name="location">Jagah</string>
+    <string name="time">Waqt</string>
+    <string name="retake">Tasveerein dobara lein</string>
+    <string name="queue">Bhejne ke liye baqi</string>
+    <string name="upload">Bhej rahe hain</string>
+    <string name="assigned">Technician muqarrar</string>
+    <string name="role">Shehri</string>
+</resources>

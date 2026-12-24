@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Member {
+  id      String    @id
+  role    String    @default("citizen")
+  name    String
+  phone   String?
+  active  Boolean   @default(true)
+  worker  Boolean   @default(false)
+  lastJob DateTime?
+}
+
+model Device {
+  token   String   @id
+  owner   String
+  updated DateTime @updatedAt
+
+  @@index([owner])
+}
+
+model Ticket {
+  id          String     @id
+  owner       String
+  point       String?
+  lat         Float
+  lng         Float
+  accuracy    Float
+  captured    DateTime
+  created     DateTime   @default(now())
+  status      String     @default("review")
+  fault       String     @default("unknown")
+  priority    Int        @default(1)
+  minutes     Int        @default(60)
+  tech        String?
+  assigned    DateTime?
+  arrived     DateTime?
+  deadline    DateTime?
+  repaired    DateTime?
+  verified    DateTime?
+  lastGps     DateTime?
+  gpsLat      Float?
+  gpsLng      Float?
+  gpsOff      Boolean    @default(false)
+  gpsCheck    DateTime?
+  gpsWarnings Int        @default(0)
+  misses      Int        @default(0)
+  retakes     Int        @default(0)
+  round       Int        @default(0)
+  version     Int        @default(0)
+  evidence    Evidence[]
+  history     Event[]
+
+  @@index([status, priority, created])
+  @@index([owner])
+  @@index([tech])
+}
+
+model Evidence {
+  id       String   @id
+  ticketId String
+  ticket   Ticket   @relation(fields: [ticketId], references: [id])
+  kind     String
+  round    Int
+  path     String   @unique
+  type     String
+  created  DateTime @default(now())
+}
+
+model Event {
+  id       String   @id @default(uuid())
+  ticketId String
+  ticket   Ticket   @relation(fields: [ticketId], references: [id])
+  created  DateTime @default(now())
+  action   String
+  actor    String
+  detail   Json
+
+  @@index([ticketId, created])
+}
+
+model Task {
+  id       String    @id
+  kind     String
+  payload  Json
+  due      DateTime  @default(now())
+  attempts Int       @default(0)
+  lease    String?
+  done     DateTime?
+  failure  String?
+
+  @@index([done, due])
+}
+
+model Alert {
+  id        String   @id
+  ticketId  String
+  recipient String
+  kind      String
+  text      String
+  created   DateTime @default(now())
+  reply     String?
+
+  @@index([recipient, created])
+}

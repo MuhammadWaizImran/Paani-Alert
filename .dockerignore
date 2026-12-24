@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!prisma
+!prisma/**
+!src
+!src/**/*.ts
+!src/*.ts
+!tools
+!tools/serve.cjs
+!tools/check-cloud.cjs
+!ai
+!ai/approved.json
+!Dockerfile
