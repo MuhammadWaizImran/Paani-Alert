@@ -19,6 +19,11 @@ The two worker endpoints are admin-only. GET /workers returns `{waiting, enabled
 | Method | Path | Body or result |
 |---|---|---|
 | GET | /health | service and mode |
+| GET | /push/key | Public VAPID key on the hosted project |
+| POST | /push/link | Authenticated. Returns a one-use pairing code valid for three minutes. |
+| POST | /push/subscribe | A pairing code and the browser subscription. Never put an authorization token in a URL. |
+| POST | /push/unsubscribe | Exact browser subscription, including the endpoint and keys |
+| POST | /internal/tick | Hosted scheduled worker only. Requires a separate Vault credential. |
 | GET | /me | id and role (admin, citizen, tech) |
 | GET | /operations/attention | Admin. {total, escalated, items}. One row per ticket needing assignment, review or an escalation decision |
 | GET | /operations/status | Admin. {mode, jobs, configuration}. Local settings and queue health only. No secrets or external connectivity claims |

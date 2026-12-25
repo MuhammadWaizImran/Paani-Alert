@@ -1,5 +1,9 @@
 # Staff calls and worker prompts
 
+Android 1.2 connects automatically for a signed-in staff member in the foreground. Use Enable calls to grant the microphone permission, then open an active ticket and tap Call. The owner can also use the web console. When the local relay is available, the authenticated n8n workflow selects the recipient role for a reminder using only an alert ID and event type. The API checks the assignment, role and warning status again before ringing.
+
+Keep the local n8n process and the voice gateway running for a presentation. A secondary relay runs at the hosted endpoint. Its connections have a five-minute function limit and call state is held in one instance. Users on different instances may need to reconnect. See [Vercel WebSocket connection lifecycle](https://vercel.com/docs/functions/websockets) for platform behavior.
+
 Use one foreground connection per signed-in staff account. This pilot runs on one NestJS process. The API relays live microphone packets in memory. It does not record calls. Traffic is visible to the server. Production requires WSS. An idle second connection replaces the first one. An active call blocks a second device.
 
 ## UI integration

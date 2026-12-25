@@ -17,8 +17,9 @@ SHA-256 of the development-signed APK
 | Worker scheduling | Ten reports and five concurrent workers resulted in five assignments. The remaining five reports stayed queued. Escalation, reassignment, timer extension and replay tests passed. |
 | Calls | Two test clients exercised invitation, consent, bidirectional silent packets, authorization and disconnect. Hosted relay accepted a verified technician and rejected an invalid token. |
 | n8n | Local authenticated webhook routed the four GPS and deadline warnings and escalations. Anonymous requests were rejected. |
-| Browser push | Binding a synthetic subscription, endpoint validation, single-use pairing and unsubscribe passed. No external recipient was contacted by this test. |
-| Dashboard | The live login guard, mobile width and anonymous access restrictions passed. Local browser tests exercised 0, 1, 2 and 13 workers. |
+| Browser push | The deployed page registered its service worker in Chrome, fetched the public key and removed the pairing fragment from history. Binding a synthetic subscription, endpoint validation, single-use pairing and unsubscribe passed. |
+| Repair email | A simulated provider confirmed recipient filtering, private evidence links, a retry after an HTTP 503 and duplicate suppression. The live sender is not configured. |
+| Dashboard | The live WebGL scene, login guard, mobile width and anonymous access restrictions passed. Local browser tests exercised 0, 1, 2 and 13 workers. |
 | Repair lifecycle | The pilot exercised technician arrival, proof, comparison, manual verification and reopening using test identities. Test data was removed. |
 
 ## Limits

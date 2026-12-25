@@ -2,6 +2,8 @@
 
 The active setup uses two Vercel projects. The web project serves the Next.js app and downloadable APK. The API project serves NestJS requests and a separate fallback WebSocket endpoint. Supabase provides Postgres, private evidence storage, authentication, a scheduler and the trigger secret in Vault.
 
+The scheduler follows the [Supabase cron and Vault pattern](https://supabase.com/docs/guides/functions/schedule-functions). The bearer token authorizes due work only and does not confer account or database access.
+
 1. Install Node 24, run npm ci, then npm run build. Configure the private server environment using .env.example. Set the single owner, apply migrations and run the cloud checks described in BACKEND-HANDOFF.md.
 2. The deployment scripts target the original project and team. For your own installation replace those domains, project names and scope in the deployment scripts, API, website and Android settings first. Never link another project to the original pilot.
 3. On the original account run node tools/deploy-api.cjs from the root. The script stages an allowlist in .local, creates private job and Web Push keys if needed and passes environment variables by name. Preserve those files between deployments. The script uses a Windows installation of the Vercel CLI.

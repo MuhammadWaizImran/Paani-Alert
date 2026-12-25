@@ -11,6 +11,7 @@ const transform = new Function(
   flow.nodes.find((n) => n.name === 'Prepare deliveries').parameters.jsCode,
 )
 async function run() {
+  for(const key of ['RESEND_API_KEY','PAANI_EMAIL_FROM','VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY'])delete process.env[key]
   const id = randomUUID(),
     recipient = randomUUID(),
     ticketId = randomUUID()
@@ -119,6 +120,37 @@ async function run() {
     console.log(
       'PASS HTTP webhook, retry key, confirmed recipient, scoped evidence and reopened ticket suppression',
     )
+    // Exercise the optional direct provider without contacting any real mailbox.
+    const originalFetch=global.fetch
+    delete process.env.N8N_WEBHOOK
+    process.env.RESEND_API_KEY=randomUUID()
+    process.env.PAANI_EMAIL_FROM='repairs@example.invalid'
+    let sent=0
+    global.fetch=async (endpoint,init)=>{
+      assert.equal(endpoint.href,'https://api.resend.com/emails')
+      assert.equal(init.headers['Idempotency-Key'],id+'-email')
+      assert.equal(init.headers.Authorization,'Bearer '+process.env.RESEND_API_KEY)
+      const outgoing=JSON.parse(init.body)
+      assert.deepEqual(outgoing.to,['resident@example.invalid'])
+      assert.equal(outgoing.from,process.env.PAANI_EMAIL_FROM)
+      assert(outgoing.text.includes('https://storage.invalid/temporary'))
+      assert(!outgoing.text.includes(recipient))
+      return new Response('{}',{status:++sent===1?503:200})
+    }
+    try{
+      ticket.status='verified'
+      verified=false
+      await jobs.notify(id)
+      assert.equal(sent,0)
+      verified=true
+      await assert.rejects(jobs.notify(id), /503/)
+      await jobs.notify(id)
+      await jobs.notify(id)
+      assert.equal(sent,2)
+      assert(payload.emailDelivered)
+      assert(!JSON.stringify(payload).includes('storage.invalid'))
+      console.log('PASS mocked direct mail, scope, transient errors and idempotent retry')
+    }finally{global.fetch=originalFetch}
   } finally {
     server.close()
   }
