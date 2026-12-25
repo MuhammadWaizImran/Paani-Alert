@@ -162,7 +162,7 @@ export class Jobs {
     this.routing=true
     try {
       const alerts=await this.db.alert.findMany({where:{
-        recipient:{in:recipients},kind:{in:['gps_warning','deadline_warning','gps_escalation','deadline_escalation']},
+        recipient:{in:recipients},kind:{in:['assignment','gps_warning','deadline_warning','gps_escalation','deadline_escalation']},
         reply:null,created:{gte:new Date(Date.now()-15*60*1000)}
       },orderBy:{created:'desc'},take:50})
       for(const a of alerts){
@@ -179,7 +179,8 @@ export class Jobs {
     if(cfg.PAANI_RING_SECRET&&!this.listeners().includes(recipient))return
     this.announced.add(id)
     if(this.announced.size>1024)this.announced.delete(this.announced.values().next().value!)
-    if(cfg.PAANI_RING_SECRET){
+    // New assignments go straight to the authenticated technician. n8n routes subsequent warnings.
+    if(cfg.PAANI_RING_SECRET && kind!=='assignment'){
       try{
         const response=await fetch('http://127.0.0.1:5687/webhook/PaaniWorkerRings/worker%2520event/paani-local-rings',{
           method:'POST',headers:{Authorization:'Bearer '+cfg.PAANI_RING_SECRET,'Content-Type':'application/json'},

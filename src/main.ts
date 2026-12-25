@@ -495,7 +495,7 @@ class Api {
         t.fault.replaceAll('_', ' ') +
         '. ' +
         label +
-        a.text,
+          a.text + (a.kind==='assignment' ? ' Estimated repair time is '+t.minutes+' minutes. Open the ticket to start location sharing.' : ''),
       canRequestTime: a.kind === 'deadline_warning',
       deadline: t.deadline,
     }

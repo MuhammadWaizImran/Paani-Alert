@@ -798,6 +798,7 @@ export class Flow {
 
 export function isPrompt(kind: string) {
   return [
+    'assignment',
     'gps_warning',
     'gps_escalation',
     'deadline_warning',
@@ -822,7 +823,9 @@ export async function currentPrompt(
     { round?: number; assignment?: string; attempt?: number } | undefined
   if (meta?.round !== t.round || meta.assignment !== t.assigned.toISOString())
     return false
-  if (x.kind.startsWith('gps_')) {
+  if (x.kind === 'assignment') {
+    if(t.status!=='assigned'||t.gpsOff||t.gpsWarnings>0)return false
+  } else if (x.kind.startsWith('gps_')) {
     if (!t.gpsOff || !['assigned', 'on_site'].includes(t.status)) return false
     if (admin ? t.gpsCheck !== null : !t.gpsCheck || t.gpsCheck <= new Date())
       return false

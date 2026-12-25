@@ -196,6 +196,15 @@ async function test() {
     )
     await req('admin', url + '/triage', ok)
     await req('admin', url + '/assign', { tech })
+    const newJobAlert=await db.alert.findFirstOrThrow({where:{ticketId:uid,recipient:tech,kind:'assignment'}})
+    const newJobUrl='/alerts/'+newJobAlert.id+'/prompt'
+    const firstPrompt=await req('tech',newJobUrl)
+    assert.equal(firstPrompt.active,true)
+    assert.match(firstPrompt.text,/Estimated repair time/)
+    assert.equal(firstPrompt.canRequestTime,false)
+    await req('tech2',newJobUrl,undefined,404)
+    await req('citizen',newJobUrl,undefined,404)
+    console.log('PASS new assignment prompt limited to assigned technician')
     const roster = await req('admin', '/members')
     assert.equal(roster.find(m => m.id === tech).available, false)
     assert.equal((await req('admin', url)).locationState, 'waiting')
@@ -235,6 +244,7 @@ async function test() {
       captured: new Date().toISOString(),
     })
     let now = Date.now() + 500
+    assert.equal((await req('tech',newJobUrl)).active,false)
     for (let i = 0; i < 5; i++) await flow.check(new Date(now + 310000 * i))
     assert.equal(await db.alert.count({ where: { kind: 'gps_warning' } }), 3)
     assert.equal(await db.alert.count({ where: { kind: 'gps_escalation' } }), 1)
