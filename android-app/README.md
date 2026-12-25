@@ -2,7 +2,7 @@
 
 ## Connected hackathon pilot
 
-Install the [connected APK](https://paani-alert-karachi.vercel.app/Paani-Alert.apk) and use Sign in to reach the shared service. Explore demo is entirely local. The pilot uses the same HTTPS origin for the API and the auth proxy. The APK never needs a service key. The three public local.properties values are api.baseUrl, api.releaseUrl and supabase.url. Use the pilot's Quick Tunnel origin for all three. The app resolves the active tunnel from the production site's /mobile-origin endpoint before connecting. No staff or owner role can be selected at registration. A new session needs connectivity.
+Install the [connected APK](https://paani-alert-karachi.vercel.app/Paani-Alert.apk) and use Sign in to reach the shared service. Explore demo is entirely local. The pilot uses the same HTTPS origin for the API and the auth proxy. The APK never needs a service key. Set api.baseUrl, api.releaseUrl and supabase.url to https://paani-alert-api-karachi.vercel.app for this pilot. Staff sockets use the site’s /mobile-origin route to find the primary relay or the hosted fallback. No staff or owner role can be selected at registration. A new session needs connectivity.
 
 The standard Fused Location Provider runs first. On a phone with precise location enabled, a failed fix can fall back to the Android system GPS provider. If both fail, go outdoors and retry. Approximate coordinates or a stale position can prevent arrival confirmation. Current user location is captured once per new incident. Share continuous location only on an active technician job.
 
@@ -57,7 +57,7 @@ Only debug permits cleartext on loopback and the Android emulator host. Release 
 - The resident camera processes fresh photos in memory and stores sanitized JPEGs. The single Room queue stores the owner, UUID, GPS, original capture time and photo count. Ordered paths are deterministic under noBackupFilesDir. The queue only deletes photos after an exact ticket and owner receipt. Background scheduling uses a connected constraint and backoff. Android decides when work runs. Work is reconciled at launch, login and reconnect.
 - Technician proof and resident retakes have a separate private receipt file for each owner and ticket. A manual retry resends identical bytes, version and submission ID. A conflict retains the saved evidence for review. New resident reports alone use WorkManager.
 - The technician starts location sharing visibly. A location foreground service checks authorization and job state, then uses fresh fixes. Arrival, deadlines, extensions and verification are server decisions. Admin has operational counts, triage, assignment, team worker controls, escalation contact and proof review.
-- The current build uses the authenticated inbox and foreground refresh instead of FCM. An active worker prompt is checked again on acceptance and replay. Android TTS and opt-in on-device speech recognition depend on device support. Typed reply is always available. Live staff audio helpers are supplied but a two-way calling workspace is outside this build.
+- Use the profile to opt in to periodic notifications and browser push. Live technician and owner calls connect over a foreground WebSocket. Reminders use device speech where installed, with confirmed typed replies as a fallback.
 - Core resident labels support English and Roman Urdu. Staff tools and some secondary messages remain English. Media and device telemetry require device testing. No assessment of drinking-water quality is made.
 
 ## Device acceptance checklist

@@ -1,21 +1,34 @@
-# Paani Alert pilot
+# Paani Alert 1.2
 
-[Public website](https://paani-alert-karachi.vercel.app) · [Owner workspace](https://paani-alert-karachi.vercel.app/dashboard)
+[Website](https://paani-alert-karachi.vercel.app) · [Install the Android test build](https://paani-alert-karachi.vercel.app/Paani-Alert.apk) · [Dashboard](https://paani-alert-karachi.vercel.app/dashboard) · [API health](https://paani-alert-api-karachi.vercel.app/health)
 
-Use the confirmed owner account. Select Technicians to register an existing Supabase user as a technician. Enable the worker under AI workers to allow automatic dispatch. Each enabled worker has one animated character. Select a character to inspect their status and manage that worker. Each floor has twelve positions. Disabling a worker leaves the technician's current ticket in place. Positions in the town illustrate agent activity and have no relation to staff GPS.
+## Quick demo
 
-## Running the demo
+1. Sign in once while online as a resident. Switch off Wi-Fi and mobile data. Keep precise GPS on. Take a safe test photo of a water fault. Tap **Submit report**. The ticket shows **Saved on this phone**.
+2. Reopen the app. Reconnect and wait for **Received by server**. A new report keeps its original ID, location and capture time. WorkManager handles retries.
+3. Sign in with the sole owner account. Review the diagnosis. Add an existing technician account and switch on its worker. Agent Town shows one character per enabled worker. A free worker can take a ready job automatically.
+4. Open the same assigned job in the technician app and keep the dashboard open. Enable the microphone, wait for **Calls on** and choose **Call**. The other person must accept. Try mute and hangup. Only the assigned technician and owner can use that line. An active conversation can end if the app leaves the foreground or a cloud connection expires.
+5. Turn off technician GPS during a test job to see a reminder. Accept it for optional device speech or send a typed response. After three unheeded reminders the owner gets an escalation. Missed repair deadlines have a separate counter.
+6. Record arrival and submit repair photos. The owner compares evidence and verifies the repair. The resident can reopen the original ticket.
 
-Install the [connected Android test APK](https://paani-alert-karachi.vercel.app/Paani-Alert.apk) on Android 8 or later. Sign in online once before testing offline capture. Use a resident account for the report. The **Explore demo** button opens a separate sandbox that never syncs. For a live test, keep the app installed and signed in while a report is queued. Reconnect to Wi-Fi or mobile data and open My reports. Sync also runs through Android WorkManager and can be delayed by the system.
+**Explore demo** uses a separate sandbox. Its local sample reports never reach the shared dashboard.
 
-The frontend is on Vercel. The API runs on the original PC on port 3110 through a temporary Cloudflare Quick Tunnel. Keep the PC awake and online. The current public API origin is in the ignored .local/pilot-origin.txt file. The connected app reads the public address from /mobile-origin on the deployment over HTTPS. It accepts only a Quick Tunnel origin and caches it for up to 90 seconds. No user token is included in the lookup. A release for permanent hosting should point directly to a dedicated HTTPS origin.
+## Alerts
 
-On the original Windows machine run `npm.cmd run pilot:check` in the hackathon directory. If the tunnel has stopped, `npm.cmd run pilot:restore` launches the API as needed, creates a new temporary address and republishes the staged release with the new API address. Keep that terminal open. It relies on this machine's .local directory, linked Vercel account, verified cloudflared binary, compiled API and server environment. After a change, restart the Android app or wait 90 seconds. The restore command uses the last staged source. A permanent deployment needs a persistent HTTPS host with WebSocket support for the NestJS process.
+In an authenticated Android profile, enable repair notifications for foreground and periodic background checks. For browser push select **Instant alerts in Chrome**. The owner can also open **Workspace settings → Manage browser alerts**. A private pairing link is valid once for three minutes. Use a personal device. Notifications omit names, photos, coordinates and contact details. Use [notification settings](https://paani-alert-karachi.vercel.app/notifications.html) in the same browser to unsubscribe before giving the device to someone else.
 
-The integrated site is in web-dashboard. The integrated owner routes are in src/app/(owner) and the public website is in src/app/(public). The staged release under .local/paani-alert-karachi excludes private keys. The Vercel CLI may create a private .env.local file in that directory. Keep it private. Package only the listed source files.
+## Dependencies
 
-## Verification
+The HTTPS API, website and scheduled task processing are deployed to Vercel and Supabase. Reporting and review can run with the development laptop off. Supabase checks for work once a minute. Delivery and diagnosis can take longer if a job retries.
 
-Run `npm.cmd run dashboard:test` with port 3010 free and embedded Postgres running. This uses isolated tickets and direct local owner authentication. The dashboard launcher uses web-dashboard/.next by default. Run `node web-dashboard/tests/live.cjs` to check public production rendering and owner login guards without a password. Tests cover the private map, QR codes, repair evidence, assignments, worker counts of zero, one, two and thirteen, roster controls, mobile layout and logout. A successful owner sign-in on the deployed site requires the owner's current credentials.
+The primary staff voice relay and n8n worker flow run on the demo PC. Keep it awake during the presentation. The hosted voice fallback has a per-connection time limit, no shared call state across instances and no hosted n8n runtime. The fallback sends validated in-app reminders directly. Calls are foreground in-app sessions. No SIM, PSTN or WhatsApp call is placed.
 
-Before using personal data rotate exposed passwords and API keys. Keep the Supabase service key, database login and Gemini key out of client builds. Background push, email, automated speech and physical phone testing are separate from these browser checks.
+Gemini handles images. The owner's final repair approval stays manual. Kaggle ran Qwen3-1.7B in a private batch over five generic work orders. The accepted estimates are planning allowances, not measured times. The backend prefers verified repair history when sufficient data exists.
+
+Repair email delivery needs a verified sender and a private provider key. Browser push is independent of Firebase. Native FCM is not configured. Test Android camera, GPS, microphone, speaker and background delivery on the intended devices. Rotate credentials exposed outside your private environment before using personal data.
+
+## Recovery on the original PC
+
+Run Start-Paani-Alert.cmd from the original hackathon workspace to check the hosted API, n8n, phone discovery, dashboard and APK. If the local relay was lost, keep the recovery terminal open until the demo ends. Cloud reporting is independent of this terminal.
+
+To reproduce the deployment from source, see [hosting](DEPLOY.md) and [checks](FINAL-CHECKS.md). Never commit the generated .local directory, Android local.properties, secrets or signing keys.

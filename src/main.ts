@@ -30,6 +30,7 @@ import { z } from 'zod'
 import { Store, allow, scope, local } from './store'
 import { Flow, find, requireState, currentPrompt } from './flow'
 import { Jobs } from './tasks'
+import * as push from './push'
 import { calls,callPass } from './calls'
 import { attention, readiness, reasons } from './operations'
 import * as c from './contracts'
@@ -92,6 +93,13 @@ class Auth implements CanActivate {
 }
 @Controller()
 class Health {
+  constructor(private readonly db:Store){}
+  @Get('push/key') publicKey(){
+    if(!push.available())throw new NotFoundException()
+    return {key:process.env.VAPID_PUBLIC_KEY}
+  }
+  @Post('push/subscribe') subscribe(@Body() body:unknown){return push.pair(this.db,body)}
+  @Post('push/unsubscribe') unsubscribe(@Body() body:unknown){return push.unpair(this.db,body)}
   // Narrow public Auth API for the pilot APK. Never accept client-supplied upstream URLs or admin actions.
   @Throttle({default:{limit:24,ttl:60000}})
   @Post('auth/v1/:op') async mobileAuth(@Param('op') op:string,@Query('grant_type') grant:string|undefined,@Body() body:unknown,@Req() req:{headers:{authorization?:string}}){
@@ -191,11 +199,14 @@ class Api {
     allow(r.actor, 'admin')
     return readiness(this.db)
   }
+  @Throttle({default:{limit:6,ttl:60000}})
+  @Post('push/link') link(@Req() r: Input){return push.issuePair(this.db,r.actor.id)}
   @Post('devices') async device(@Req() r: Input, @Body() b: unknown) {
     const { token, enabled } = parse(
       z.object({ token: z.string().min(20).max(4096), enabled: z.boolean() }),
       b,
     )
+    if(/^(wp|pair):/.test(token))throw new BadRequestException()
     const owner = r.actor.id
     if (enabled)
       await this.db.device.upsert({
@@ -544,7 +555,7 @@ class Api {
 }
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
+    ScheduleModule.forRoot({intervals:process.env.PAANI_FUNCTION!=='1'}),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 150 }]),
   ],
   controllers: [Health, Api],
@@ -557,6 +568,17 @@ class Api {
   ],
 })
 class App {}
+// HTTP-only entry point for the hosted function. The long-running relay owns the live sockets.
+export async function hostedApp(){
+  if(local||process.env.PAANI_FUNCTION!=='1'||!process.env.SUPABASE_ADMIN_ID)throw Error('Missing hosted configuration')
+  const app=await NestFactory.create(App,{bodyParser:false,logger:['error','warn']})
+  app.enableCors({origin:process.env.DASHBOARD_ORIGIN})
+  app.use(json({limit:'4400kb'}))
+  app.getHttpAdapter().getInstance().set('trust proxy',1)
+  await app.init()
+  const jobs=app.get(Jobs)
+  return {handler:app.getHttpAdapter().getInstance(),jobs}
+}
 export async function boot(port = Number(process.env.PORT || 3100)) {
   const app = await NestFactory.create(App, {
     bodyParser: false,
@@ -573,6 +595,7 @@ export async function boot(port = Number(process.env.PORT || 3100)) {
   const db = app.get(Store)
   const voice = calls(app.getHttpServer(), db, origin)
   app.get(Jobs).ring = voice.prompt
+  app.get(Jobs).listeners = voice.listeners
   io.use(async (socket, next) => {
     try {
       const a = await db.auth(socket.handshake.auth.token)
@@ -616,4 +639,4 @@ export async function boot(port = Number(process.env.PORT || 3100)) {
   )
   return { app, io, db }
 }
-if (!process.env.TEST_BOOT) void boot()
+if (!process.env.TEST_BOOT && process.env.PAANI_FUNCTION!=='1') void boot()

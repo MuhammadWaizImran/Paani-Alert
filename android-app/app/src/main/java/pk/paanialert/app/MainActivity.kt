@@ -42,6 +42,12 @@ class MainActivity:ComponentActivity(){
         setContent{
             val m=model
             val s by m.ui.collectAsStateWithLifecycle()
+            LaunchedEffect(s.who?.id){
+                if(s.who!=null && intent.getBooleanExtra("open_alerts",false)){
+                    intent.removeExtra("open_alerts")
+                    m.tab("Alerts")
+                }
+            }
             val ctx=LocalContext.current
             val cfg=LocalConfiguration.current
             val local=remember(ctx,cfg,s.urdu){
@@ -70,6 +76,10 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
+    }
+    override fun onNewIntent(intent:android.content.Intent){
+        super.onNewIntent(intent)
+        if(intent.getBooleanExtra("open_alerts",false)&&model.s.who!=null)model.tab("Alerts")
     }
     override fun onStart(){super.onStart();model.active(true)}
     override fun onStop(){model.active(false);super.onStop()}
@@ -162,6 +172,7 @@ class MainActivity:ComponentActivity(){
         if(who.role!="citizen")Row(Modifier.fillMaxWidth().padding(horizontal=18.dp),verticalAlignment=Alignment.CenterVertically){
             Small((if(who.demo)"DEMO  ·  " else "")+if(who.role=="tech")"Technician" else "Admin",Blue)
             Spacer(Modifier.weight(1f))
+            if(!who.demo) PhoneActions(m,s,who)
             TextButton({m.route("settings")}){Text("Settings")}
         }
         if(s.notice!=null||!s.network)TextButton({m.refresh(true)},Modifier.fillMaxWidth()){

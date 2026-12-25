@@ -125,6 +125,7 @@ class Model(val app:PaaniApp):AndroidViewModel(app){
         enter(app.demo.identity(role))
     }
     private fun enter(who:Identity){
+        if(!who.demo) PhoneAlerts.schedule(app,who.id)
         watcher?.cancel()
         val r=if(who.demo)app.demo.Local(who) else Rest(app,who)
         repo=r
@@ -168,6 +169,7 @@ class Model(val app:PaaniApp):AndroidViewModel(app){
                 if(s.who?.demo==false && s.who?.role=="citizen")app.options.edit { it[cachedPoints]=JsonArray(feed.points).toString() }
                 if(repo!==r)return@launch
                 change{it.copy(feed=feed,notice=null)}
+                  s.who?.takeUnless { it.demo }?.let { PhoneAlerts.show(app,it.id,feed.alerts) }
                 val t=s.detail
                 if(s.route=="detail"&&t!=null&&!t.pending()&&feed.tickets.any{it.str("id")==t.str("id")}){
                     val updated=withContext(io){r.detail(t.str("id"))}
@@ -185,6 +187,7 @@ class Model(val app:PaaniApp):AndroidViewModel(app){
     }
     fun stopTravel(){app.stopService(Intent(app,TravelService::class.java))}
     fun logout(){
+        PhoneAlerts.stop(app)
         stopTravel()
         watcher?.cancel()
         val demo=s.who?.demo==true

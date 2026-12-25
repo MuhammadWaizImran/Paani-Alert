@@ -48,25 +48,27 @@ export default function Console({apiOrigin,local}:{apiOrigin:string;local:boolea
  return()=>{clearInterval(id);document.removeEventListener('visibilitychange',fresh)}},[load,period])
  useEffect(()=>{if(!msg)return;const id=setTimeout(()=>note(''),4800);return()=>clearTimeout(id)},[msg])
  useEffect(()=>{
- let dead=false,client:StaffCalls|undefined
+ let dead=false,client:StaffCalls|undefined,timer:ReturnType<typeof setTimeout>|undefined
+ function reconnect(){if(dead||timer)return;timer=setTimeout(()=>{timer=undefined;void connect()},9000)}
  async function connect(){
- try{const {pass}=await api<{pass:string}>('owner/call-pass',{})
+ try{const {pass,origin}=await api<{pass:string;origin?:string}>('owner/call-pass',{})
  if(dead)return
- client=new StaffCalls(apiOrigin,pass,event=>{
+ client=new StaffCalls(origin||apiOrigin,pass,event=>{
  if(dead)return
  switch(event.type){
  case 'ready':online(true);break
  case 'prompt':void load();note('Worker escalation received. Check alerts.');break
  case 'incoming':case 'ringing':case 'connected':signal(event);break
- case 'disconnected':online(false);signal(undefined);break
+ case 'disconnected':online(false);signal(undefined);reconnect();break
  default:signal(undefined);muted(false);note(event.type==='audio_error'?'Microphone unavailable':event.type==='unavailable'?'Technician unavailable':'Call ended')
  }
  });socket.current=client
- }catch{if(!dead)online(false)}
+ }catch{if(!dead){online(false);reconnect()}}
  }
  void connect()
- return()=>{dead=true;client?.close();socket.current=null}
+ return()=>{dead=true;clearTimeout(timer);client?.close();socket.current=null}
  },[apiOrigin,line,load])
+ async function subscribe(){try{const {code}=await api<{code:string}>("push/link",{});window.location.assign("/notifications.html#"+code)}catch{note("Notification setup is unavailable. Please retry.")}}
  async function logout(){socket.current?.close();try{await api('logout',{});location.replace('/login')}catch{note('Could not sign out. Please retry.')}}
  function dial(id:string){if(!ready){retry(x=>x+1);note('Reconnecting voice channel. Try again in a moment.');return}if(!call)socket.current?.dial(id)}
  if(!d)return <div className="preparing"><Brand/><p>{problem||'Loading operations…'}</p>{problem&&<button className="line" onClick={load}>Try again</button>}</div>
@@ -105,7 +107,7 @@ export default function Console({apiOrigin,local}:{apiOrigin:string;local:boolea
  {page===5&&<section className="panel"><header><h2>Shared queue</h2></header>{repairs(focus.filter(t=>t.status==='ready'))}</section>}
  {page===6&&<section className="panel"><header><h2>Activity <em>{unread.length} unacknowledged</em></h2></header>{!d.alerts.length&&<Empty text="No alerts yet"/>}{d.alerts.map(a=><div className="teamrow" key={a.id}><Bell size={17}/><span><b>{title(a.kind)} · {age(a.created)}</b><small>{a.text}</small>{a.reply&&<small>Reply · {a.reply}</small>}</span><button className="link" onClick={()=>open(a.ticketId)}>Ticket <ArrowUpRight/></button>{!a.reply&&<button className="line" onClick={()=>select({alertId:a.id})}>Reply</button>}</div>)}</section>}
  {page===7&&<><div className="cards">{[['Median repair',duration(d.stats.medianMinutes)],['Average repair',duration(d.stats.averageMinutes)],['Reopened',d.stats.reopened]].map(([n,v])=><div key={n} className="panel pointCard"><p>{n}</p><h1>{v}</h1></div>)}</div><section className="panel"><header><h2>Fault frequency</h2><small>Reports · median repair</small></header>{!d.stats.byFault.length&&<Empty text="No classified reports yet"/>}{d.stats.byFault.map(f=><div key={f.fault} className="bar"><span>{faults[f.fault]}</span><progress max={Math.max(...d.stats.byFault.map(x=>x.count))} value={f.count}/><b>{f.count} · {duration(f.medianMinutes)}</b></div>)}</section><p>Repair time runs from receipt to accepted evidence for verified tickets only.</p></>}
- {page===8&&<section className="panel"><header><h2>Workspace settings</h2><ShieldCheck/></header><div className="settings"><h3>{owner?.name} · Sole administrator</h3><label>Refresh interval<select value={period} onChange={e=>{rate(+e.target.value);localStorage.setItem('pa-period',e.target.value)}}><option value="30">30 seconds</option><option value="60">1 minute</option></select></label><dl>{Object.entries({backend:d.health.mode,voice:ready?'Connected':'Disconnected',pending:d.health.jobs.pending,failed:d.health.jobs.failed,...d.health.configuration}).map(([k,v])=><div key={k}><dt>{title(k.replace(/([A-Z])/g,' $1').toLowerCase())}</dt><dd>{String(v).replaceAll('_',' ')}</dd></div>)}</dl>{!ready&&<button className="line" onClick={()=>retry(x=>x+1)}>Reconnect calls</button>} <button className="line" onClick={logout}>Sign out</button></div></section>}
+ {page===8&&<section className="panel"><header><h2>Workspace settings</h2><ShieldCheck/></header><div className="settings"><h3>{owner?.name} · Sole administrator</h3>{!local&&<button className="line" onClick={subscribe}>Manage browser alerts</button>}<label>Refresh interval<select value={period} onChange={e=>{rate(+e.target.value);localStorage.setItem('pa-period',e.target.value)}}><option value="30">30 seconds</option><option value="60">1 minute</option></select></label><dl>{Object.entries({backend:d.health.mode,voice:ready?'Connected':'Disconnected',pending:d.health.jobs.pending,failed:d.health.jobs.failed,...d.health.configuration}).map(([k,v])=><div key={k}><dt>{title(k.replace(/([A-Z])/g,' $1').toLowerCase())}</dt><dd>{String(v).replaceAll('_',' ')}</dd></div>)}</dl>{!ready&&<button className="line" onClick={()=>retry(x=>x+1)}>Reconnect calls</button>} <button className="line" onClick={logout}>Sign out</button></div></section>}
  </div></main>
  {sel&&<Panel close={()=>select(undefined)} name={'id' in sel?'Repair record':'point' in sel?'Water point':'worker' in sel?'AI worker':'alertId' in sel?'Alert reply':'Technician'}>
  {'id' in sel?<JobInfo id={sel.id} data={d} change={change} dial={dial}/>: 'point' in sel?<PointInfo p={sel.point} data={d} open={open}/>: 'person' in sel?<MemberInfo person={sel.person} change={change}/>: 'alertId' in sel?<form onSubmit={e=>{e.preventDefault();void change('alerts/'+sel.alertId+'/reply',{text:new FormData(e.currentTarget).get('text')},'Reply saved')}}><p>{d.alerts.find(a=>a.id===sel.alertId)?.text}</p><label>Reply<textarea name="text" required maxLength={350}/></label><button className="primary">Acknowledge</button></form>:null}

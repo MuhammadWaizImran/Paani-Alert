@@ -39,6 +39,7 @@ import java.time.*
             Line(stringResource(R.string.queue),s.queued.toString())
             Line("Private photos","%.1f MB".format(storage/1000000.0))
             TextButton({ctx.settings()}){Text("Permissions")}
+            if(!who.demo) AlertSetting(m.app,who)
         }
         Tile{
             Row(verticalAlignment=Alignment.CenterVertically){Text("Roman Urdu",Modifier.weight(1f));Switch(s.urdu,{m.setting(true)})}

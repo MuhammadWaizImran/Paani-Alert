@@ -1,0 +1,21 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "static",
+  "regions": ["dub1"],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 120,
+      "includeFiles": "{dist/src/**,ai/approved.json,node_modules/.prisma/client/**}"
+    },
+    "api/voice.js": {
+      "maxDuration": 300,
+      "includeFiles": "{dist/src/**,node_modules/.prisma/client/**}"
+    }
+  },
+  "rewrites": [
+    {"source": "/calls", "destination": "/api/voice"},
+    {"source": "/owner/call-pass", "destination": "/api/voice"},
+    {"source": "/(.*)", "destination": "/api/index"}
+  ]
+}

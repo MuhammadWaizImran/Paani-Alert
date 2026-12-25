@@ -40,6 +40,15 @@ module.exports = async function testCalls(
     const admin = await open('admin'),
       tech = await open('tech'),
       other = await open('tech2')
+    const useRouting=process.env.TEST_RING_FLOW==='1'
+    if(useRouting){
+      process.env.PAANI_RING_SECRET=require('fs').readFileSync('.local/worker-automation/header','utf8').trim()
+      await jobs.notify(alertId)
+      await jobs.notify(alertId)
+      assert.deepEqual(await admin.next('prompt'), {type:'prompt',alertId})
+      assert.equal(tech.messages.length,0)
+      console.log('PASS authenticated n8n escalation to idle owner')
+    }
     other.send('dial', { ticketId })
     await other.next('unavailable')
     admin.send('dial', { ticketId })
@@ -61,9 +70,11 @@ module.exports = async function testCalls(
     assert.deepEqual(await tech.next('binary'), packet)
     tech.ws.send(packet)
     assert.deepEqual(await admin.next('binary'), packet)
-    await jobs.notify(alertId)
-    await jobs.notify(alertId)
-    assert.deepEqual(await admin.next('prompt'), { type: 'prompt', alertId })
+    if(!useRouting){
+      await jobs.notify(alertId)
+      await jobs.notify(alertId)
+      assert.deepEqual(await admin.next('prompt'), { type: 'prompt', alertId })
+    }
     tech.send('end', { id })
     await admin.next('ended')
     await tech.next('ended')
@@ -101,6 +112,7 @@ module.exports = async function testCalls(
       'PASS private staff calls, consent gate, two-way packets, recipient-only worker ring and disconnect',
     )
   } finally {
+    if(process.env.TEST_RING_FLOW==='1')delete process.env.PAANI_RING_SECRET
     for (const ws of opened) ws.terminate()
   }
 }

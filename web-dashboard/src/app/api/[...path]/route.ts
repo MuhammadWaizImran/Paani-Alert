@@ -3,7 +3,7 @@ import {api,cookie,local,isOwner,session,development} from '@/server'
 export const dynamic='force-dynamic'
 type Context={params:Promise<{path:string[]}>}
 const reads=/^(owner\/overview|workers|operations\/(attention|status)|reports(\/[\da-f-]{36}(\/contact)?)?|members|points(\/[\w-]+\/qr)?|media\/[\da-f-]{36}|insights|alerts(\/[\da-f-]{36}\/prompt)?)$/
-const writes=/^(owner\/call-pass|workers\/[\da-f-]{36}|members|reports\/[\da-f-]{36}\/(triage|verify|assign|reassign|confirm-arrival|extend-deadline)|alerts\/[\da-f-]{36}\/reply)$/
+const writes=/^(owner\/call-pass|push\/link|workers\/[\da-f-]{36}|members|reports\/[\da-f-]{36}\/(triage|verify|assign|reassign|confirm-arrival|extend-deadline)|alerts\/[\da-f-]{36}\/reply)$/
 function data(message:string,status:number){return NextResponse.json({message},{status,headers:{'Cache-Control':'private, no-store'}})}
 async function handle(req:NextRequest,ctx:Context){
  const path=(await ctx.params).path.join('/')

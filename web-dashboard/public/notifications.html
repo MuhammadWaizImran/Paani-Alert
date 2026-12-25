@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Repair alerts · Paani Alert</title>
+<link rel="icon" href="/paani/icon-192.png">
+<style>
+*{box-sizing:border-box} body{margin:0;background:#07111f;color:#edf8ff;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100svh;padding:24px}
+main{max-width:430px;width:100%;padding:26px;border:1px solid #294255;background:#0c1e2c;border-radius:22px}
+img{width:44px;border-radius:12px} header{display:flex;gap:14px;align-items:center;font-weight:600}
+h1{font-size:30px;letter-spacing:-1px;margin:32px 0 12px}p{color:#c1d6e1;margin:0 0 24px}
+button,a{font:inherit;font-weight:650;border-radius:13px;padding:14px;width:100%;cursor:pointer;display:block;text-align:center}
+button{background:#8ce1ff;border:none;color:#04131f}
+button:disabled{opacity:.4;cursor:default}#off,a{background:transparent;color:#93dfff}
+[hidden]{display:none!important}small{display:block;color:#a8c0cc}#status{margin:22px 0 0;color:#e7f6ff}
+</style></head><body>
+<main><header><img src="/paani/icon-192.png" alt="">Paani Alert</header>
+<h1>Repair notifications</h1>
+<p>Get updates in this browser even when the app is closed. Alerts leave out addresses, photos and contact details.</p>
+<button id="on" disabled>Enable browser alerts</button>
+<button id="off" hidden>Turn off browser alerts</button>
+<small>Only enable this on your own device. Alerts stay connected to this account until you turn them off here.</small>
+<p id="status" role="status">Checking browser support…</p>
+<a href="/" id="back">Return to Paani Alert</a>
+</main>
+<script>
+const code=location.hash.slice(1)
+history.replaceState(null,'',location.pathname)
+const $=s=>document.querySelector(s), on=$('#on'),off=$('#off'),statusBox=$('#status')
+const api='https://paani-alert-api-karachi.vercel.app/push/'
+const linked=/^[a-f0-9-]{36}$/i.test(code)
+let registration,key
+async function send(route,body){
+ const r=await fetch(api+route,{method:body?'POST':'GET',...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),redirect:'error',cache:'no-store',credentials:'omit'})
+ if(!r.ok)throw new Error('Please reopen Instant alerts from your app or dashboard.')
+ return r.json()
+}
+async function setup(){
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw Error('This browser does not support push. Open the link in Chrome on Android.')
+ registration=await navigator.serviceWorker.register('/repair-alerts.js',{scope:'/notifications.html'})
+ await navigator.serviceWorker.ready
+ const sub=await registration.pushManager.getSubscription()
+ off.hidden=!sub
+ if(!linked){on.hidden=true;statusBox.textContent=sub?'Alerts are enabled in this browser.':'Open your profile in the Android app or dashboard settings to link this browser.';return}
+ const res=await send('key')
+ key=Uint8Array.from(atob(res.key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))
+ statusBox.textContent='This sign-in link works once and expires in three minutes.'
+ on.disabled=false
+}
+on.onclick=async()=>{
+ on.disabled=true
+ let fresh
+ try{
+  if(await Notification.requestPermission()!=='granted')throw Error('Notifications are disabled in browser settings.')
+  let sub=await registration.pushManager.getSubscription()
+  if(!sub){fresh=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});sub=fresh}
+  await send('subscribe',{code,subscription:sub.toJSON()})
+  off.hidden=false;on.hidden=true;statusBox.textContent='Alerts are on. You may close this page.'
+ }catch(e){if(fresh)await fresh.unsubscribe().catch(()=>{});statusBox.textContent=e.message;on.disabled=false}
+}
+off.onclick=async()=>{
+ off.disabled=true
+ try{
+  const sub=await registration.pushManager.getSubscription()
+  if(sub){await send('unsubscribe',sub.toJSON());await sub.unsubscribe()}
+  off.hidden=true;statusBox.textContent='Browser alerts are off.'
+ }catch(e){statusBox.textContent=e.message;off.disabled=false}
+}
+setup().catch(e=>statusBox.textContent=e.message)
+</script></body></html>

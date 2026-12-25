@@ -39,6 +39,7 @@ class PaaniApi(baseUrl: String, localDebug: Boolean = false) {
     }
 
     fun me(token: String) = request(token,"me").jsonObject
+    fun pushLink(token:String)=request(token,"push/link",buildJsonObject{}).jsonObject
     fun insights(token:String) = request(token,"insights").jsonObject
     fun worker(token:String,id:UUID,enabled:Boolean) =
         request(token,"workers/$id",buildJsonObject { put("enabled",enabled) }).jsonObject

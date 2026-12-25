@@ -7,7 +7,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.BufferedSink
 
 // Resolve just the changing pilot hostname. Never pass a user header or body to discovery.
-private object PilotHost {
+internal object PilotHost {
     private val lookup = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(4, TimeUnit.SECONDS).callTimeout(18,TimeUnit.SECONDS).build()
     private var current: String? = null
@@ -18,7 +18,7 @@ private object PilotHost {
         val host = lookup.newCall(query).execute().use { response ->
             val value = response.peekBody(256).string().trim().toHttpUrlOrNull()
             if (!response.isSuccessful || value == null || !value.isHttps || value.port != 443 ||
-                !value.host.matches(Regex("[a-z0-9-]+[.]trycloudflare[.]com")) ||
+                !(value.host=="paani-alert-api-karachi.vercel.app" || value.host.matches(Regex("[a-z0-9-]+[.]trycloudflare[.]com"))) ||
                 value.toString() != "https://${value.host}/") throw IOException("Pilot address unavailable")
             value.host
         }

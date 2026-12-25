@@ -1,20 +1,26 @@
-# Paani Alert · hackathon handoff
+# Release checks for Android 1.2 and the hosted pilot
 
-[Open site](https://paani-alert-karachi.vercel.app) · [Owner dashboard](https://paani-alert-karachi.vercel.app/dashboard) · [Install Android pilot](https://paani-alert-karachi.vercel.app/Paani-Alert.apk)
+[Demo walkthrough](PILOT.md) · [Android APK](https://paani-alert-karachi.vercel.app/Paani-Alert.apk)
 
-Keep this laptop online and awake. Run Start-Paani-Alert.cmd in the hackathon folder if the API loses connectivity. Leave the restored process open. The APK is signed with a development certificate and includes an isolated demo. Its SHA-256 is `885e9d7244115af4190a72059fb3e7e8384c5af0cb9ee248052a98aed8133618`.
+SHA-256 of the development-signed APK
 
-## What to show
+~~~text
+3988a9eb728b1e8f9f4837ede363967da1eeff4ade1ee4e77fc2646f130924f1
+~~~
 
-1. Sign in as a resident with internet available. Turn off data and Wi-Fi, keep precise GPS on, open New report and photograph a water fault. Use test images without bystanders.
-2. Tap Submit report. Open the saved ticket. Reconnect. WorkManager uploads the queued photo and the location at capture time. Keep the same account and app data.
-3. Sign in to the dashboard as the owner. Review the diagnosis. Enable an existing technician's worker and show Agent Town. If no technician exists, first register an account, add its user ID under Technicians, then enable its worker.
-4. Assign a technician, record arrival, send proof, review the before and after photos and verify. The resident can reopen the same ticket.
-5. For an entirely offline demonstration choose Explore demo. Its sample tickets and role switches stay on the device.
+| Test scope | Result |
+| --- | --- |
+| Hosted API | Sign-in, token refresh, restricted owner routes, photo privacy and retries passed with temporary accounts. Two submissions produced one ticket. Gemini classified the synthetic leak. The Qwen batch supplied a 45-minute planning allowance. |
+| Scheduled processing | The minute schedule was active with successful runs. A protected network request from the database returned HTTP 204. |
+| Android | Build and five unit tests passed. An Android 9 emulator retained a photo and simulated GPS through an offline restart and uploaded it once after reconnection. |
+| Android staff | A test technician received a system notification and worker reminder through the foreground relay. The submitted reply was read back from the database. |
+| Worker scheduling | Ten reports and five concurrent workers resulted in five assignments. The remaining five reports stayed queued. Escalation, reassignment, timer extension and replay tests passed. |
+| Calls | Two test clients exercised invitation, consent, bidirectional silent packets, authorization and disconnect. Hosted relay accepted a verified technician and rejected an invalid token. |
+| n8n | Local authenticated webhook routed the four GPS and deadline warnings and escalations. Anonymous requests were rejected. |
+| Browser push | Binding a synthetic subscription, endpoint validation, single-use pairing and unsubscribe passed. No external recipient was contacted by this test. |
+| Dashboard | The live login guard, mobile width and anonymous access restrictions passed. Local browser tests exercised 0, 1, 2 and 13 workers. |
+| Repair lifecycle | The pilot exercised technician arrival, proof, comparison, manual verification and reopening using test identities. Test data was removed. |
 
-## Test record
+## Limits
 
-- Live cloud exercise passed for owner login, access separation, duplicate submission, Gemini leak diagnosis, assignment, arrival, proof retry, owner verification, resident evidence and reopening. Disposable test data was removed.
-- Android 9 emulator with Wi-Fi and mobile data disabled saved a real queued report from a synthetic camera and injected GPS. After app restart the queue held one item. Reconnection resulted in one server ticket with one photo and the captured coordinates. The test pattern was marked for retake. Cleanup removed the test resident, ticket and photo.
-- Local integrated dashboard exercised 0, 1, 2 and 13 active workers and private ticket controls. Separate tests covered three-strike escalation and two-client audio transport.
-- Production requires permanent API hosting. Automated calls, push and email delivery are not configured. The staff phone UI does not provide live two-way audio. Qwen is unavailable. Use manual timing and in-app status. Physical phone GPS, camera and vendor background restrictions still need device checks. Rotate credentials shared in chat before real use.
+End-to-end notification delivery to a personal phone, acoustic quality and real repair email delivery remain unverified. The WebGL landing scene has loaded successfully but can be slow on a resource-constrained system. Test hardware and permissions before the presentation. See [the pilot guide](PILOT.md) for provider and availability details.

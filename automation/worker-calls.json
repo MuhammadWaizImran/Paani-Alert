@@ -1,0 +1,55 @@
+{
+  "name": "Paani Alert worker calls",
+  "nodes": [
+    {
+      "name": "Worker event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "paani-trigger",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "paani-local-rings",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "name": "Route current warning or escalation",
+      "id": "paani-route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const data = $input.first().json.body\nconst map = {gps_warning:'tech',deadline_warning:'tech',gps_escalation:'admin',deadline_escalation:'admin'}\nif(!data || !Object.hasOwn(map,data.kind) || !/^[0-9a-f-]{36}$/i.test(data.id) || map[data.kind]!==data.role)throw Error('Invalid worker event')\nreturn [{json:{type:'prompt',role:map[data.kind],alertId:data.id,priority:data.role==='admin'?'escalated':'reminder'}}]"
+      }
+    }
+  ],
+  "connections": {
+    "Worker event": {
+      "main": [
+        [
+          {
+            "node": "Route current warning or escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

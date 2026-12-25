@@ -137,6 +137,8 @@ export async function readiness(db: Store) {
         env.VISION_ENABLED === 'true' &&
         !!env.GEMINI_API_KEY,
       estimateBatch: batchEstimates().status,
+      browserPush:!!(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
+      repairEmail:!!(env.RESEND_API_KEY && env.PAANI_EMAIL_FROM),
       staffCalls: 'foreground',
       qwen: !!(env.QWEN_URL && env.QWEN_TOKEN && env.QWEN_MODEL),
       notifications:

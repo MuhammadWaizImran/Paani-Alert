@@ -11,7 +11,7 @@ const assert=require('node:assert/strict')
 const db=new PrismaClient(),env=process.env
 const supa=createClient(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
 const site='https://paani-alert-karachi.vercel.app'
-const base=readFileSync('.local/pilot-origin.txt','utf8').trim()
+const base='https://paani-alert-api-karachi.vercel.app'
 const ticket=randomUUID(),route='/reports/'+ticket,actors=[],wait=ms=>new Promise(r=>setTimeout(r,ms))
 let stage='start',cookie='',created=false
 async function request(actor,path,body,expected){
@@ -42,7 +42,33 @@ async function identity(role){
  return {id,token}
 }
 async function run(){
- assert(/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(base))
+ if(process.argv.includes('--resident-only')){
+  stage='hosted authentication'
+  const resident=await identity('citizen')
+  await request(resident.token,'/owner/overview',undefined,403)
+  console.log('PASS hosted app sign-in, refresh and owner restriction')
+  stage='hosted report'
+  const image=readFileSync('tools/fixtures/pipe-pair.webp')
+  const {height}=await sharp(image).metadata()
+  const photo=(await sharp(image).extract({left:0,top:0,width:height,height}).webp().toBuffer()).toString('base64')
+  const body={id:ticket,lat:24.9241,lng:67.0941,accuracy:9,captured:new Date(Date.now()-90000).toISOString(),photos:[photo]}
+  created=true
+  for(let attempt=0;attempt<2;attempt++)assert.equal((await request(resident.token,'/reports',body)).id,ticket)
+  stage='hosted AI check'
+  for(let n=0;n<48;n++){
+   const t=await request(resident.token,route)
+   if(t.status!=='review'){
+    assert.equal(t.evidence.length,1)
+    assert.equal(t.fault,'leak')
+    assert.equal(t.captured,body.captured)
+    assert(await request(resident.token,'/media/'+t.evidence[0].id)>100)
+    console.log('PASS hosted duplicate retry, private image and Gemini diagnosis. Estimate',t.minutes)
+    return
+   }
+   await wait(2400)
+  }
+  throw Error('Vision timeout')
+ }
  stage='verified owner'
  const u=await supa.auth.admin.getUserById(env.SUPABASE_ADMIN_ID)
  if(!u.data.user?.email_confirmed_at)throw Error()

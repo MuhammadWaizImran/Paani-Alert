@@ -290,6 +290,7 @@ export function calls(server: Server, db: Store, origin: string) {
     hub.close()
   })
   return {
+    listeners: () => [...peers.values()].filter(p=>!p.call&&p.ws.readyState===WebSocket.OPEN).map(p=>p.actor.id),
     check: () => check(true),
     prompt: (uid: string, alertId: string) => {
       const peer = peers.get(uid)

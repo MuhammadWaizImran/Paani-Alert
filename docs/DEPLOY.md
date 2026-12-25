@@ -1,4 +1,19 @@
-# Paani Alert pilot deployment
+# Hosting the pilot
+
+The active setup uses two Vercel projects. The web project serves the Next.js app and downloadable APK. The API project serves NestJS requests and a separate fallback WebSocket endpoint. Supabase provides Postgres, private evidence storage, authentication, a scheduler and the trigger secret in Vault.
+
+1. Install Node 24, run npm ci, then npm run build. Configure the private server environment using .env.example. Set the single owner, apply migrations and run the cloud checks described in BACKEND-HANDOFF.md.
+2. The deployment scripts target the original project and team. For your own installation replace those domains, project names and scope in the deployment scripts, API, website and Android settings first. Never link another project to the original pilot.
+3. On the original account run node tools/deploy-api.cjs from the root. The script stages an allowlist in .local, creates private job and Web Push keys if needed and passes environment variables by name. Preserve those files between deployments. The script uses a Windows installation of the Vercel CLI.
+4. Run node --env-file=.env --env-file-if-exists=.env.local tools/schedule-cloud.cjs --install --probe once to enable pg_cron, pg_net and a restricted task trigger. Without --install this checks availability. The scheduled query only invokes the task endpoint when work is due.
+5. Deploy web-dashboard with PAANI_DASHBOARD_CLOUD=1, SUPABASE_ADMIN_ID, PAANI_HTTP_URL for the API and PAANI_API_URL for the preferred HTTPS speech relay. Both origins must be controlled by the operator. Keep the API email, database and provider credentials out of the web project. Change web-dashboard/public/notifications.html and Android settings for a new domain.
+6. In Android local.properties set api.baseUrl, api.releaseUrl and supabase.url to the same hosted API origin when using the built-in auth proxy. No client-side service key is needed.
+7. To run local n8n, use npm run automation:setup, node tools/worker-automation.cjs and in another terminal node tools/worker-automation.cjs --probe. It binds to loopback. Start the cloud-connected voice process with npm run cloud:start after n8n creates its local key. The runtime stores its encrypted credentials under .local.
+8. Optional email uses RESEND_API_KEY and PAANI_EMAIL_FROM with a verified domain. Set them privately before deploying. The email branch only selects a confirmed resident on a verified ticket, links to the current repair round expire after an hour and retries use the same idempotency key.
+
+Test using npm test, npm run test:dispatch, npm run test:notifications and npm run dashboard:test. Run tools/check-push.cjs, tools/test-hosted-voice.cjs and tools/live-repair.cjs --resident-only only in a designated pilot using the private environment. These tests create temporary test identities. The live report test calls Gemini.
+
+## Single-server alternative
 
 The Supabase database, Auth and private bucket are separate from the NestJS process. The local pilot listens on 127.0.0.1 port 3100. Run npm.cmd run cloud:start on the development computer to connect a separate loopback API on port 3110 to Supabase. Run npm.cmd run cloud:check first. The two modes have different tokens and data. Never expose the demo port.
 

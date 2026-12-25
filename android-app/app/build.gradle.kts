@@ -17,8 +17,8 @@ android {
         applicationId = "pk.paanialert.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 4
+        versionName = "1.2"
         buildConfigField("String","AUTH_URL",prop("supabase.url"))
         buildConfigField("String","AUTH_KEY",prop("supabase.publishableKey"))
     }

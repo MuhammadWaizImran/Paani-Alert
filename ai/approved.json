@@ -1,0 +1,1 @@
+{"model": "Qwen3-1.7B", "mode": "kaggle-batch", "method": "scope_allowance", "classes": {"leak": "replacement", "broken_fixture": "replacement", "low_flow": "cleaning", "no_flow": "diagnosis", "drainage": "clearance"}, "minutes": {"leak": 45, "broken_fixture": 45, "low_flow": 20, "no_flow": 60, "drainage": 90}}

@@ -4,6 +4,7 @@ const {spawn}=require('node:child_process')
 const {parseEnv}=require('node:util')
 const {createHash}=require('node:crypto')
 const site='https://paani-alert-karachi.vercel.app'
+const hosted='https://paani-alert-api-karachi.vercel.app'
 const source=path.resolve('.local/paani-alert-karachi')
 const binary=path.resolve('.local/cloudflared.exe')
 const cli=path.join(process.env.APPDATA,'npm/node_modules/vercel/dist/vc.js')
@@ -36,16 +37,26 @@ async function run(){
  preflight()
  const original=fs.existsSync(current)?fs.readFileSync(current,'utf8').trim():''
  const running=/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(original)&&await healthy(original)
+ const automationOnline=async()=>fetch('http://127.0.0.1:5687/healthz',{signal:AbortSignal.timeout(3000)}).then(r=>r.ok).catch(()=>false)
  if(process.argv.includes('--check')){
-  if(!running)throw Error('Pilot offline. Run npm.cmd run pilot:restore')
+  if(!await healthy(hosted))throw Error('Check hosted API deployment and Supabase')
+  if(!running||!await automationOnline())throw Error('Hosted API online. Run npm.cmd run pilot:restore for the local n8n voice relay')
   const discovery=await fetch(site+'/mobile-origin',{redirect:'error',signal:AbortSignal.timeout(15000)})
-  if(!discovery.ok||(await discovery.text()).trim()!==original)throw Error('Mobile discovery does not match the pilot API')
+  if(!discovery.ok||![original,hosted].includes((await discovery.text()).trim()))throw Error('Mobile voice discovery failed')
   const [apk,guard]=await Promise.all([
    fetch(site+'/Paani-Alert.apk',{method:'HEAD',signal:AbortSignal.timeout(15000)}),
    fetch(site+'/api/owner/overview',{redirect:'manual',signal:AbortSignal.timeout(15000)})])
   if(!apk.ok||!apk.headers.get('content-type')?.startsWith('application/vnd.android.package-archive')||guard.status!==401)throw Error('Check deployed APK and dashboard guard')
   console.log('PASS APK, mobile discovery, verified tunnel binary, public API and restricted dashboard')
   return
+ }
+ if(!await automationOnline()){
+  const automation=child(process.execPath,['tools/worker-automation.cjs'])
+  for(let i=0;i<100;i++){
+   if(automation.exitCode!==null||await automationOnline())break
+   await delay(1000)
+  }
+  if(!await automationOnline())console.warn('n8n is unavailable. Direct reminders remain active.')
  }
  if(running){console.log('Pilot already online.');return}
  if(!await healthy('http://127.0.0.1:3110')){
@@ -64,7 +75,7 @@ async function run(){
  for(let n=0;n<45;n++){if(origin&&await healthy(origin))break;await delay(1500)}
  if(!origin||!await healthy(origin))throw Error('No working tunnel')
  console.log('Publishing the last tested website with the new API address.')
- const deploy=child(process.execPath,[cli,'deploy','--prod','--yes','--scope','muhammadwaizimran2009','--no-color','--env','PAANI_API_URL','--env','SUPABASE_ADMIN_ID','--env','PAANI_DASHBOARD_CLOUD'],{cwd:source,env:{...process.env,VERCEL_TELEMETRY_DISABLED:'1',PAANI_DASHBOARD_CLOUD:'1',SUPABASE_ADMIN_ID:admin,PAANI_API_URL:origin}})
+ const deploy=child(process.execPath,[cli,'deploy','--prod','--yes','--scope','muhammadwaizimran2009','--no-color','--env','PAANI_API_URL','--env','PAANI_HTTP_URL','--env','SUPABASE_ADMIN_ID','--env','PAANI_DASHBOARD_CLOUD'],{cwd:source,env:{...process.env,VERCEL_TELEMETRY_DISABLED:'1',PAANI_DASHBOARD_CLOUD:'1',SUPABASE_ADMIN_ID:admin,PAANI_HTTP_URL:hosted,PAANI_API_URL:origin}})
  const code=await new Promise(resolve=>deploy.once('exit',resolve))
  if(code!==0)throw Error('Check Vercel sign-in and build status')
  fs.writeFileSync(current,origin)

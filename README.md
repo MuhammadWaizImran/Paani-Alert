@@ -6,7 +6,7 @@ Paani Alert helps Karachi residents report water leaks without mobile data. A re
 
 ## Try the pilot
 
-Install the Android 8+ debug APK and choose **Explore demo** for a self-contained walkthrough. Sign in online first to use the connected service. The pilot API depends on a temporary tunnel. The demo remains usable while that service is offline. Use synthetic test data only.
+Install the Android 8+ debug APK and choose **Explore demo** for a self-contained walkthrough. Sign in online first to use the connected service. The API and scheduled tasks are hosted. The primary n8n and staff voice relay uses a local computer with a cloud fallback for direct calls. Use synthetic test data only.
 
 | Directory | Contents |
 | --- | --- |
@@ -93,7 +93,7 @@ The optional Kaggle batch uses generic fault categories. Run `python ai/batch.py
 
 ## Boundaries
 
-This is a hackathon implementation. Use fictional data only. Photo evidence works. Video and live voice require subsequent client work. Device camera provenance cannot be established from image bytes. The pilot uses a Haversine distance check, a single active technician per job, and a database transaction lock to protect dispatch. The point catalog is a code fixture. Before production add retention and deletion policies, enforce provider-specific privacy requirements, validate Android permissions on devices, test real notifications and integrate your roster. Gemini was tested with synthetic pipe photos. Live Qwen, n8n delivery, FCM and email still need provider setup and live verification.
+This is a hackathon pilot. See [tested capabilities and remaining device checks](docs/FINAL-CHECKS.md). Use the [pilot guide](docs/PILOT.md) to enable notifications, demonstrate voice calls and understand service limits.
 
 ## Gemini Vision
 

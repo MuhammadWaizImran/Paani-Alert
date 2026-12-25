@@ -49,7 +49,8 @@ private fun compress(bytes:ByteArray):ByteArray {
     try {
         for(q in 91 downTo 41 step 10){
             val buffer=ByteArrayOutputStream()
-            if(out.compress(Bitmap.CompressFormat.JPEG,q,buffer)&&buffer.size() in 16..1_999_999)return buffer.toByteArray()
+            // Four base64 photos plus GPS and ticket metadata must fit the hosted API request.
+            if(out.compress(Bitmap.CompressFormat.JPEG,q,buffer)&&buffer.size() in 16..790_000)return buffer.toByteArray()
         }
         error("Image too large")
     }finally{if(out!==bitmap)out.recycle();bitmap.recycle()}

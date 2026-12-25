@@ -7,6 +7,7 @@ import { Flow, system, find, currentPrompt, isPrompt } from './flow'
 import { Store } from './store'
 import { fault } from './contracts'
 import { batchEstimates, durationFromHistory } from './estimates'
+import * as browserPush from './push'
 
 const modelResult = z.object({
   decision: z.enum(['accept', 'invalid', 'uncertain']),
@@ -46,6 +47,8 @@ export class Jobs {
   private consuming = false
   invalidate: (owner: string) => void = () => {}
   ring: (owner: string, alertId: string) => void = () => {}
+  listeners: () => string[] = () => []
+  private routing = false
   private announced = new Set<string>()
   constructor(
     readonly db: Store,
@@ -149,10 +152,59 @@ export class Jobs {
         .$queryRaw`SELECT pgmq.delete('paani_jobs',${message.msg_id}::bigint)`
     return true
   }
+  // A scheduled cloud job may commit the inbox alert while a local staff line is offline.
+  // Re-check recent prompts for connected recipients only. Never expose contact data to n8n.
+  @Interval(6500)
+  async relay(cloudFallback=false){
+    if(this.routing || (!cfg.PAANI_RING_SECRET && cloudFallback!==true) || cfg.PAUSE_JOBS==='1')return
+    const recipients=this.listeners()
+    if(!recipients.length)return
+    this.routing=true
+    try {
+      const alerts=await this.db.alert.findMany({where:{
+        recipient:{in:recipients},kind:{in:['gps_warning','deadline_warning','gps_escalation','deadline_escalation']},
+        reply:null,created:{gte:new Date(Date.now()-15*60*1000)}
+      },orderBy:{created:'desc'},take:50})
+      for(const a of alerts){
+        if(this.announced.has(a.id))continue
+        const member=await this.db.member.findUnique({where:{id:a.recipient}})
+        const ticket=await this.db.ticket.findUnique({where:{id:a.ticketId}})
+        if(!member?.active||!ticket||!await currentPrompt(this.db,ticket,a,member.role))continue
+        await this.announce(a.id,a.kind,a.recipient,member.role)
+      }
+    } finally { this.routing=false }
+  }
+  private async announce(id:string,kind:string,recipient:string,role:string){
+    if(this.announced.has(id))return
+    if(cfg.PAANI_RING_SECRET&&!this.listeners().includes(recipient))return
+    this.announced.add(id)
+    if(this.announced.size>1024)this.announced.delete(this.announced.values().next().value!)
+    if(cfg.PAANI_RING_SECRET){
+      try{
+        const response=await fetch('http://127.0.0.1:5687/webhook/PaaniWorkerRings/worker%2520event/paani-local-rings',{
+          method:'POST',headers:{Authorization:'Bearer '+cfg.PAANI_RING_SECRET,'Content-Type':'application/json'},
+          body:JSON.stringify({id,kind,role}),redirect:'error',signal:AbortSignal.timeout(6000)
+        })
+        if(!response.ok)throw Error('Worker unavailable')
+        const routed=await response.json()
+        if(routed.alertId!==id||routed.type!=='prompt'||routed.role!==role)return
+      }catch{
+        // Preserve verified warning delivery if the local automation engine is restarting.
+        console.warn('Worker routing unavailable, using direct reminder')
+      }
+      if(!this.listeners().includes(recipient)){this.announced.delete(id);return}
+      const live=await this.db.alert.findUnique({where:{id}})
+      const t=live&&await this.db.ticket.findUnique({where:{id:live.ticketId}})
+      if(!live||!t||!await currentPrompt(this.db,t,live,role))return
+    }
+    this.ring(recipient,id)
+  }
   async notify(id: string, lease?: string) {
     const a = await this.db.alert.findUniqueOrThrow({ where: { id } })
     this.invalidate(a.recipient)
-    if (!cfg.N8N_WEBHOOK && !isPrompt(a.kind)) return
+    const web=browserPush.available()
+    const mail=!!(cfg.RESEND_API_KEY&&cfg.PAANI_EMAIL_FROM)
+    if (!cfg.N8N_WEBHOOK && !web && !mail && !isPrompt(a.kind)) return
     const member = await this.db.member.findUnique({
       where: { id: a.recipient },
     })
@@ -162,14 +214,10 @@ export class Jobs {
     })
     if (isPrompt(a.kind)) {
       if (!(await currentPrompt(this.db, t, a, member.role))) return
-      if (!this.announced.has(id)) {
-        this.ring(a.recipient, id)
-        this.announced.add(id)
-        if(this.announced.size>1024) this.announced.delete(this.announced.values().next().value!)
-      }
+      await this.announce(id,a.kind,a.recipient,member.role)
     }
-    if (!cfg.N8N_WEBHOOK) return
-    if (!cfg.N8N_SECRET) throw Error('Webhook secret required')
+    if (!cfg.N8N_WEBHOOK && !web && !mail) return
+    if (cfg.N8N_WEBHOOK && !cfg.N8N_SECRET) throw Error('Webhook secret required')
     if (a.kind === 'resolved' && t.status !== 'verified') return
     const queued = await this.db.task.findUnique({
       where: { id: a.id },
@@ -231,7 +279,10 @@ export class Jobs {
       channel: 'push' | 'email',
       fields: Record<string, unknown>,
     ) => {
-      const result = await post(
+      const result = channel==='email' && mail ? await post('https://api.resend.com/emails',{
+        from:cfg.PAANI_EMAIL_FROM,to:[fields.email],subject:'Paani Alert | Your repair was verified',
+        text:'Your repair has been verified. These private photo links expire in one hour. Open Paani Alert to review the work or reopen the report.\n\n'+(fields.evidence as string[]).join('\n')
+      },{Authorization:'Bearer '+cfg.RESEND_API_KEY,'Idempotency-Key':id+'-email'}) : await post(
         cfg.N8N_WEBHOOK!,
         {
           id,
@@ -254,19 +305,26 @@ export class Jobs {
       if (saved.count !== 1) throw Error('Notification lease changed')
     }
     let pushFailure: unknown
-    if (!payload.pushDelivered) {
+    if(web&&!payload.webDelivered){
+      try{
+        await browserPush.deliverPush(this.db,a.recipient,id,a.kind)
+        payload.webDelivered=true
+        await this.db.task.updateMany({where:{id,lease:queued.lease},data:{payload:{...payload}}})
+      }catch(error){pushFailure=error}
+    }
+    if (cfg.N8N_WEBHOOK && !payload.pushDelivered) {
       try {
         const devices = await this.db.device.findMany({
           where: { owner: a.recipient },
           select: { token: true },
         })
-        if (devices.length)
-          await send('push', { devices: devices.map((d) => d.token) })
+        const native=devices.map(d=>d.token).filter(t=>!/^(wp|pair):/.test(t))
+        if (native.length)await send('push', { devices: native })
       } catch (error) {
         pushFailure = error
       }
     }
-    if (!payload.emailDelivered && a.kind === 'resolved' && this.db.cloud) {
+    if ((mail||cfg.N8N_WEBHOOK) && !payload.emailDelivered && a.kind === 'resolved' && this.db.cloud) {
       const email = await this.recipientEmail(a.recipient)
       if (email) {
         const images = await this.db.evidence.findMany({

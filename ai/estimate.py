@@ -23,14 +23,19 @@ categories = {
     'drainage': 'Isolate a blocked surface drain, clear debris with tools from the surface and test drainage.',
 }
 def scores_for(description):
-    prompt = ('Classify the main task in the following water maintenance order. '
-              'cleaning = clean a small part in place; replacement = fit or reseal a component; '
-              'diagnosis = trace a network or supply fault; clearance = remove a drain obstruction. '
-              'Order: ' + description + ' Reply with only the lowercase category name.')
+    prompt = ('You route work orders for a water utility. Choose exactly one letter A, B, C or D.\n'
+              'A: remove mineral deposits or dirt from a fixture filter or aerator.\n'
+              'B: fix a leaking connection or replace a damaged fixture component.\n'
+              'C: investigate a water outage or trace a supply fault.\n'
+              'D: unblock a sewer or surface drain.\n'
+              'Examples:\nClear silt from a stormwater channel -> D\nFind why the supply stopped -> C\n'
+              'Replace a worn seal on a faucet -> B\nWash a mesh strainer -> A\n'
+              'Order: ' + description + '\nReturn one letter only.')
     text = tok.apply_chat_template([{'role':'user','content':prompt}], tokenize=False,
                                    add_generation_prompt=True, enable_thinking=False)
     context = tok.encode(text, add_special_tokens=False)
-    answers = [tok.encode(m, add_special_tokens=False) + [tok.eos_token_id] for m in allowances]
+    answers = [tok.encode(m, add_special_tokens=False) for m in 'ABCD']
+    assert all(len(a)==1 for a in answers)
     size = max(map(len, answers))
     batch = torch.tensor([context + a + [tok.eos_token_id] * (size - len(a))
                           for a in answers], device=device)
@@ -43,10 +48,8 @@ def scores_for(description):
     return scores.masked_fill(~valid, 0).sum(dim=1)
 results = {}
 with torch.inference_mode():
-    # Correct for the model's preference for a particular label irrespective of input.
-    baseline = scores_for('Unspecified maintenance work.')
     for fault,description in categories.items():
-        results[fault] = list(allowances)[int((scores_for(description)-baseline).argmax())]
+        results[fault] = list(allowances)[int(scores_for(description).argmax())]
 out={'model':'Qwen3-1.7B','mode':'kaggle-batch','method':'scope_allowance',
      'classes':results,'minutes':{k:allowances[v] for k,v in results.items()}}
 Path('/kaggle/working/estimates.json').write_text(json.dumps(out))
